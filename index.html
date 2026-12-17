@@ -17,6 +17,7 @@
     }
     // the browser can still restore the old position late in the load: hold the top for as long as the loader is up
     if (type !== "back_forward"){
+      document.documentElement.classList.add("is-booting");   // plain cover until the scripts have hidden the hero (see .pl)
       const top = () => { if (document.getElementById("pl") && scrollY) scrollTo(0, 0); };
       addEventListener("scroll", top); addEventListener("load", () => { top(); setTimeout(top, 0); setTimeout(top, 300); });
     }
@@ -32,7 +33,7 @@
   :root{
     --bg:#f4f1ec; --ink:#1a1917; --ink-2:#4a4741; --muted:#6f6a61; --hair:rgba(26,25,23,.08);
     --grid:rgba(60,48,30,.085);
-    --glass-rgb:255,255,255; --glass-a:.46; --edge:rgba(255,255,255,.8); --hi:rgba(255,255,255,.95); --shadow-rgb:60,48,30;
+    --glass-rgb:255,255,255; --dock-rgb:253,236,240; --glass-a:.86; --edge:rgba(255,255,255,.8); --hi:rgba(255,255,255,.95); --shadow-rgb:60,48,30;
     --title-a:#1a1917; --title-b:#57524a;
     --light:#fffdf9; --horizon-end:#f2dcdf; --dot:rgba(26,25,23,.2); --splash:rgba(222,109,150,.38);
     --btn-bg:#1a1917; --btn-fg:#f4f1ec;
@@ -47,7 +48,7 @@
     :root:not([data-theme="light"]){
       --bg:#151413; --ink:#f2efe9; --ink-2:#c4bfb6; --muted:#9a948a; --hair:rgba(255,255,255,.08);
       --grid:rgba(255,255,255,.07);
-      --glass-rgb:44,42,39; --glass-a:.5; --edge:rgba(255,255,255,.1); --hi:rgba(255,255,255,.08); --shadow-rgb:0,0,0;
+      --glass-rgb:44,42,39; --dock-rgb:52,42,42; --glass-a:.86; --edge:rgba(255,255,255,.1); --hi:rgba(255,255,255,.08); --shadow-rgb:0,0,0;
       --title-a:#f4f1ec; --title-b:#9d978d;
       --light:#25221e; --horizon-end:#3a262c; --dot:rgba(244,241,236,.13); --splash:rgba(222,109,150,.3);
       --btn-bg:#f2efe9; --btn-fg:#151413;
@@ -58,7 +59,7 @@
   :root[data-theme="dark"]{
     --bg:#151413; --ink:#f2efe9; --ink-2:#c4bfb6; --muted:#9a948a; --hair:rgba(255,255,255,.08);
     --grid:rgba(255,255,255,.07);
-    --glass-rgb:44,42,39; --glass-a:.5; --edge:rgba(255,255,255,.1); --hi:rgba(255,255,255,.08); --shadow-rgb:0,0,0;
+    --glass-rgb:44,42,39; --dock-rgb:52,42,42; --glass-a:.86; --edge:rgba(255,255,255,.1); --hi:rgba(255,255,255,.08); --shadow-rgb:0,0,0;
     --title-a:#f4f1ec; --title-b:#9d978d;
     --light:#25221e; --horizon-end:#3a262c; --dot:rgba(244,241,236,.13); --splash:rgba(222,109,150,.3);
     --btn-bg:#f2efe9; --btn-fg:#151413;
@@ -80,8 +81,9 @@
 
   /* ================= PRELOADER: only the hero's wave of dots runs, the logo fades in, then glides into the nav ================= */
   .pl{position:fixed;inset:0;z-index:200;pointer-events:none;animation:plFail 0s 10s forwards}
+  .is-booting .pl{background:var(--bg)}                  /* else the finished hero flashes by while GSAP is still loading */
   @keyframes plFail{to{visibility:hidden}}               /* never trap the page if scripts fail */
-  .pl__logo{position:absolute;left:50%;top:50%;width:min(320px,62vw);transform:translate(-50%,-50%);visibility:hidden}
+  .pl__logo{position:absolute;left:50%;top:50%;width:min(320px,62vw);transform:translate(-50%,-50%);visibility:hidden;will-change:transform}
   .pl__logo img{display:block;width:100%;height:auto}
   .pl__pct{position:absolute;right:var(--pad);bottom:max(26px,env(safe-area-inset-bottom));font-size:clamp(56px,7vw,112px);font-weight:500;
     letter-spacing:-.04em;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;visibility:hidden}
@@ -183,7 +185,7 @@
   /* title */
   .title{font-weight:540;font-size:clamp(50px,8vw,112px);line-height:.98;letter-spacing:-.055em}
   .title .line{display:block;overflow:hidden;padding:.02em .06em .22em;margin-bottom:-.2em}
-  .title .in{display:inline-block;will-change:transform,filter}
+  .title .in{display:inline-block;will-change:transform}
   .title .ch{display:inline-block;padding-bottom:.2em;margin-bottom:-.2em;
     background:linear-gradient(180deg,var(--title-a) 0%,var(--title-a) 45%,var(--title-b) 100%);
     -webkit-background-clip:text;background-clip:text;color:transparent}
@@ -194,9 +196,8 @@
   /* ================= COMPOSER ⇄ LIVE ACTIVITY ================= */
   .dock-wrap{position:relative;margin-top:40px;width:100%;max-width:640px;display:flex;justify-content:center}
   .dock{position:relative;width:100%;border-radius:24px;overflow:hidden;text-align:left;
-    background:rgba(var(--glass-rgb),var(--glass-a));border:1px solid var(--edge);
-    backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);
-    box-shadow:inset 0 1px 0 var(--hi);
+    background:rgba(var(--dock-rgb),var(--glass-a));border:1px solid var(--edge);
+    box-shadow:inset 0 1px 0 var(--hi);   /* no backdrop blur: it would be recomputed for every frame of the dots */
     transition:box-shadow .4s var(--ease)}
   .dock.is-focus{box-shadow:inset 0 1px 0 var(--hi),0 0 0 4px rgba(222,109,150,.18)}
   .dock__search{padding:8px 8px 8px 18px}
@@ -1331,7 +1332,7 @@
       .to(live,{autoAlpha:0,y:8,duration:.25*D,ease:"power2.in"})
       .set(search,{display:"block"})
       .set([".go",".go .arrow",".go .check",".go .check path"],{clearProps:"all"})
-      .to(dock,{width:"100%",height:searchH,borderRadius:24,backgroundColor:`rgba(${css("--glass-rgb")},${css("--glass-a")})`,duration:.85*D},"<.1")
+      .to(dock,{width:"100%",height:searchH,borderRadius:24,backgroundColor:`rgba(${css("--dock-rgb")},${css("--glass-a")})`,duration:.85*D},"<.1")
       .to(search,{autoAlpha:1,y:0,duration:.5*D,ease:"expo.out"},"-=.3")
       .set(dock,{clearProps:"height,width,backgroundColor,borderColor,borderRadius"});
   }
@@ -1515,10 +1516,12 @@
   const scrollToEl = (t, offset = 0) => smoother ? smoother.scrollTo(t, true, `top ${offset}px`)
     : window.scrollTo({top:t === 0 ? 0 : t.getBoundingClientRect().top + scrollY - offset, behavior:reduce ? "auto" : "smooth"});
 
-  const dotTone = {sat:1};   // 0 = grey dots, 1 = pink (the loader fades it in)
+  // decode the scene photo ahead of time, so it doesn't stall the first scroll
+  const warmScene = () => { const im = document.querySelector("#sceneMedia img"); im.loading = "eager"; im.decode().catch(() => {}); };
+  const dotTone = {sat:1,hold(){}};   // 0 = grey dots, 1 = pink (the loader fades it in)
   /* ================= Intro ================= */
   const lines = gsap.utils.toArray(".title .in");
-  gsap.set(lines,{autoAlpha:0,yPercent:110,rotateX:-35,filter:"blur(12px)",transformOrigin:"50% 100%",transformPerspective:800});
+  gsap.set(lines,{autoAlpha:0,yPercent:110,rotateX:-35,transformOrigin:"50% 100%",transformPerspective:800});
   gsap.set("[data-in]",{autoAlpha:0,y:14});
   gsap.set(".nav .nav__right",{autoAlpha:0,y:-12});
   gsap.set([".bg__grid",".bg__light"],{autoAlpha:0});
@@ -1526,7 +1529,7 @@
 
   const tl = gsap.timeline({paused:true,defaults:{ease:"expo.out"}});
   tl.to(".nav .nav__right",{autoAlpha:1,y:0,duration:1.2},.15)
-    .to(lines,{yPercent:0,rotateX:0,filter:"blur(0px)",duration:1.6,stagger:.14},.3)
+    .to(lines,{yPercent:0,rotateX:0,duration:1.6,stagger:.14},.3)
     .to(lines,{autoAlpha:1,duration:.6,ease:"power1.out",stagger:.14},.3)
     .to(".lead",{autoAlpha:1,y:0,duration:1.1},.85)
     .to(".dock-wrap",{autoAlpha:1,y:0,duration:1.2},.98)
@@ -1543,7 +1546,7 @@
       // came back to the page: no loader, everything already in place where the visitor left it
       pl.remove();
       gsap.set([".bg__light",".bg__grid",".bg__horizon",".bg__splash"],{autoAlpha:1,yPercent:0});
-      tl.progress(1); requestAnimationFrame(() => dispatchEvent(new Event("mobill:intro")));
+      tl.progress(1); warmScene(); requestAnimationFrame(() => dispatchEvent(new Event("mobill:intro")));
     } else {
     scrollTo(0, 0);
     const lock = on => { document.documentElement.style.overflow = on ? "hidden" : ""; if (smoother) smoother.paused(on); };
@@ -1551,46 +1554,41 @@
     // own the centring in GSAP: otherwise it reads the CSS translate(-50%) as pixels, and on iPhone the glide
     // overwrote it and landed off to the right before snapping back
     gsap.set(logo,{x:0,y:0,xPercent:-50,yPercent:-50});
-    const short = (() => { try { const v = sessionStorage.getItem("mobill-intro"); sessionStorage.setItem("mobill-intro","1"); return !!v; } catch(e){ return false; } })();
     const imgs = [...document.images].filter(im => im.loading !== "lazy");
     let done = 0; const total = imgs.length + 2;
     const bump = () => { done = Math.min(total, done + 1); };
     imgs.forEach(im => im.complete ? bump() : (im.addEventListener("load", bump, {once:true}), im.addEventListener("error", bump, {once:true})));
     document.fonts.ready.then(bump);
     if (document.readyState === "complete") bump(); else addEventListener("load", bump, {once:true});
-    setTimeout(() => { done = total; }, 7000);
-    // the backdrop comes up first, on its own
-    // starts as the plain background; the glow, the waving dots and the logo then fade in together, slowly
-    const FADE = short ? 1.6 : 5.2;
+    setTimeout(() => { done = total; }, 1800);   // never hold the page back for a slow image
+    // starts as the plain background; the glow, the waving dots and the logo fade in together.
+    // fixed timing, about 3 s in all: fade 1.2 s, count to 100 by 1.8 s, glide 1.2 s
+    const FADE = 1.2;
     gsap.set([".bg__horizon",".bg__splash"],{yPercent:0});
-    // percentage: uneven steps over a random 2.8–4.4 s (shorter on a return visit); the last step waits for the real load
+    document.documentElement.classList.remove("is-booting");   // everything is in its start state: lift the cover
     const num = $("plNum"), C = {v:0}; let counted = false;
-    const D = short ? 1.4 + Math.random() * .6 : 4 + Math.random() * 1.6;
-    const n = 4 + Math.floor(Math.random() * 3), w = Array.from({length:n}, () => .4 + Math.random()), sw = w.reduce((x,y) => x + y);
-    const ct = gsap.timeline({delay:.5}); let acc = 0;
-    w.forEach((x, k) => { acc += x / sw;
-      ct.to(C,{v:k === n - 1 ? 99 : Math.round(acc * 99),duration:D * (.6 + Math.random() * .8) / n,ease:"power2.inOut",onUpdate:() => num.textContent = Math.round(C.v)});
-      if (k < n - 1 && Math.random() < .5) ct.to({}, {duration:.15 + Math.random() * .35});   // a short stall now and then
-    });
-    ct.add(() => { ct.pause(); const wait = () => done >= total ? ct.resume() : requestAnimationFrame(wait); wait(); })
-      .to(C,{v:100,duration:.3,ease:"power1.out",onUpdate:() => num.textContent = Math.round(C.v)})
+    const ct = gsap.timeline({delay:.2});
+    ct.to(C,{v:99,duration:1.45,ease:"power1.inOut",onUpdate:() => num.textContent = Math.round(C.v)})
+      .add(() => { ct.pause(); const wait = () => done >= total ? ct.resume() : requestAnimationFrame(wait); wait(); })
+      .to(C,{v:100,duration:.15,ease:"none",onUpdate:() => num.textContent = Math.round(C.v)})
       .add(() => { counted = true; });
-    const T = gsap.timeline({defaults:{ease:"sine.inOut",duration:FADE}});   // slow, soft, like a console boot
-    // colour blooms on its own clock (slower than the logo, and it keeps going while the page waits)
+    const T = gsap.timeline({defaults:{ease:"sine.inOut",duration:FADE}});
+    // colour blooms a little slower than the logo, but is done before the glide so the two never compete for the GPU
     dotTone.sat = 0;
-    gsap.to(dotTone,{sat:1,duration:FADE * 1.8,ease:"sine.inOut",delay:.6});
-    gsap.fromTo([".bg__light",".bg__horizon",".bg__splash"],{autoAlpha:0},{autoAlpha:1,duration:FADE * 1.8,ease:"sine.inOut",delay:.6});
+    gsap.to(dotTone,{sat:1,duration:FADE * 1.3,ease:"sine.inOut",delay:.2});
+    gsap.fromTo([".bg__light",".bg__horizon",".bg__splash"],{autoAlpha:0},{autoAlpha:1,duration:FADE * 1.3,ease:"sine.inOut",delay:.2});
     // the dots are there from the start in black and white; colour (and the pink glow) arrive with the logo
-    T.fromTo(".bg__grid",{autoAlpha:0},{autoAlpha:1,duration:short ? .3 : .8,ease:"power1.out"},0)
-     .fromTo(logo,{autoAlpha:0},{autoAlpha:1},.6)
-     .fromTo("#plPct",{autoAlpha:0},{autoAlpha:1,duration:1},.7)
-     .add(() => { T.pause(); const wait = () => counted ? T.resume() : requestAnimationFrame(wait); wait(); }, .6 + FADE * .92)
-     .add(leave, .6 + FADE * .92 + .05);
+    T.fromTo(".bg__grid",{autoAlpha:0},{autoAlpha:1,duration:.3,ease:"power1.out"},0)
+     .fromTo(logo,{autoAlpha:0},{autoAlpha:1},.2)
+     .fromTo("#plPct",{autoAlpha:0},{autoAlpha:1,duration:.4},.2)
+     .add(() => { T.pause(); const wait = () => counted ? T.resume() : requestAnimationFrame(wait); wait(); }, 1.8)
+     .add(leave, 1.85);
     function leave(){
+      dotTone.hold(true);
       const a = logo.getBoundingClientRect();
       const nImg = [...navLogo.querySelectorAll("img")].find(im => im.offsetWidth) || navLogo;
       const r = nImg.getBoundingClientRect();
-      gsap.timeline({onComplete:() => { pl.remove(); lock(false); ScrollTrigger.refresh(); }})
+      gsap.timeline({onComplete:() => { pl.remove(); lock(false); ScrollTrigger.refresh(); dotTone.hold(false); warmScene(); }})
         .to("#plPct",{autoAlpha:0,y:8,duration:.5,ease:"power2.in"},0)
         .to(logo,{x:(r.left + r.width / 2) - (a.left + a.width / 2),y:(r.top + r.height / 2) - (a.top + a.height / 2),scale:r.width / a.width,duration:1.2,ease:"expo.inOut"},0)
         .add(() => { tl.play(); dispatchEvent(new Event("mobill:intro")); }, .45)
@@ -1607,7 +1605,7 @@
   {
     // self-contained: it is also stringified into the worker, so it may only use its own arguments and globals
     const dotEngine = function(){
-      let cv, cx, W = 0, H = 0, dpr = 1, G = 13, N = 0, run = false, sat = 1, rgb = [222,109,150], DC = 1, CY = 0, last = 0;
+      let cv, cx, W = 0, H = 0, dpr = 1, G = 13, N = 0, run = false, sat = 1, rgb = [222,109,150], DC = 1, CY = 0, last = 0, clock = 0, rate = 1, held = false;
       const TH = 58 * Math.PI / 180, ST = Math.sin(TH), CT = Math.cos(TH), A = 16, BUCKETS = 7;
       const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : f => setTimeout(() => f(performance.now()), 16);
       const hasPath = typeof Path2D === "function";
@@ -1670,14 +1668,18 @@
         }
         cx.globalAlpha = 1;
       };
-      const loop = now => { if (!run) return; if (now - last > 33){ last = now; draw(now / 1000); } raf(loop); };
-      const now = () => performance.now() / 1000;
+      const loop = now => { if (!run) return; if (now - last > 33){
+        const dt = Math.min(.1, (now - last) / 1000); last = now;
+        // held: the wave eases to a standstill and stops drawing; released: it picks up where it was
+        rate += ((held ? 0 : 1) - rate) * .25;
+        if (!held || rate > .03){ clock += dt * rate; draw(clock); } } raf(loop); };
       return m => {
         if (m.canvas){ cv = m.canvas; cx = cv.getContext("2d"); G = m.G; }
         if (m.rgb) rgb = m.rgb;
-        if (m.sat !== undefined){ sat = m.sat; if (!run) draw(now()); }
-        if (m.size){ W = m.size[0]; H = m.size[1]; dpr = m.size[2]; build(); draw(now()); }
-        else if (m.rgb) draw(now());
+        if (m.sat !== undefined){ sat = m.sat; if (!run || held) draw(clock); }
+        if (m.hold !== undefined) held = m.hold;
+        if (m.size){ W = m.size[0]; H = m.size[1]; dpr = m.size[2]; build(); draw(clock); }
+        else if (m.rgb) draw(clock);
         if (m.run !== undefined){ const was = run; run = m.run; if (run && !was) raf(loop); }
       };
     };
@@ -1701,6 +1703,10 @@
     let sat = dotTone.sat;
     Object.defineProperty(dotTone, "sat", {get:() => sat, set:v => { sat = v; send({sat:v}); }});
     send({rgb:pink(), sat, size:size()});
+    // the wave rests while the logo glides and while the page scrolls (released once the smooth scroll has settled)
+    let rest; dotTone.hold = on => { clearTimeout(rest); send({hold:on}); };
+    ScrollTrigger.addEventListener("scrollStart", () => dotTone.hold(true));
+    ScrollTrigger.addEventListener("scrollEnd", () => { clearTimeout(rest); rest = setTimeout(() => send({hold:false}), 900); });
     let rz; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => send({size:size()}), 120); }).observe(cv);
     new MutationObserver(() => send({rgb:pink()})).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
     if (!reduce) new IntersectionObserver(([e]) => send({run:e.isIntersecting})).observe(hero);
@@ -1905,12 +1911,12 @@
   /* ================= Floating QR card (desktop) ================= */
   const desk = matchMedia("(min-width:1024px) and (pointer:fine)");
   if (desk.matches && document.body.contains(qrFloat)){
-    // hidden over the hero; appears once you scroll on. Steps aside while the "Kom igång" section (with its own card) is on screen
+    // hidden over the hero; appears once the photo has opened (its refraction is heavy, keep it out of that transition). Steps aside while the "Kom igång" section (with its own card) is on screen
     let past = false, inGet = false, shown = false;
     gsap.set(qrFloat,{autoAlpha:0,y:40});
     const upd = () => { const on = past && !inGet; if (on === shown) return; shown = on;
       gsap.to(qrFloat,{autoAlpha:on ? 1 : 0,y:on ? 0 : 40,duration:on ? 1 : .4,ease:on ? "expo.out" : "power2.in",overwrite:true}); };
-    ScrollTrigger.create({trigger:".hero",start:"bottom 70%",end:"max",onToggle:self => { past = self.isActive; upd(); }});
+    ScrollTrigger.create({trigger:".scene__stage",start:"top 10%",end:"max",onToggle:self => { past = self.isActive; upd(); }});
     ScrollTrigger.create({trigger:".get",start:"top 75%",end:"bottom top",onToggle:self => { inGet = self.isActive; upd(); }});
   }
 
